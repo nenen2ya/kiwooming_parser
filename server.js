@@ -8,17 +8,41 @@ import generator from "@babel/generator";
 const generate = generator.default;
 const traverse = babelTraverse.default;
 
+
 const app = express();
 app.use(cors());
 app.use(express.json());
 
+// const BASE_PATH = "C:/workspace/KUM/frontend/kiwooming/src";
+
+import { fileURLToPath } from "url";
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const __dirnameLocal = path.resolve(); // 로컬 테스트용
 const BASE_PATH = "C:/workspace/KUM/frontend/kiwooming/src";
+
+
+function findFileCaseInsensitive(dir, targetFile) {
+  const files = fs.readdirSync(dir);
+  const lowerTarget = targetFile.toLowerCase();
+
+  for (const file of files) {
+    if (file.toLowerCase() === lowerTarget) {
+      return path.join(dir, file);
+    }
+  }
+
+  return null;
+}
+
 
 function readCode(filePath) {
   try {
     return fs.readFileSync(filePath, "utf-8");
   } catch (err) {
     console.warn("⚠️ 파일 읽기 실패:", filePath);
+    console.error(err);
     return null;
   }
 }
@@ -168,10 +192,21 @@ function parseComponent(filePath, depth = 0, stringLiterals = {}) {
 
 app.get("/parse/:screen", (req, res) => {
   try {
-    const screen = req.params.screen;
-    const pagePath = path.join(BASE_PATH, "pages", `${screen}.tsx`);
+    // 1️⃣ 화면 이름 받아오기
+    let screen = req.params.screen;
 
+    // 2️⃣ 대소문자 무시하고 실제 파일 찾아오기
+    const pagePath = findFileCaseInsensitive(path.join(BASE_PATH, "pages"), screen + ".tsx");
+    if (!pagePath) {
+        return res.status(404).json({ error: "❌ 파일을 찾을 수 없습니다", screen });
+    }
+
+    // 3️⃣ 기존 readCode 호출
     const code = readCode(pagePath);
+
+    if (!code) {
+      return res.status(404).json({ error: "❌ 파일을 찾을 수 없습니다", pagePath });
+    }
     if (!code) {
       return res
         .status(404)
@@ -206,6 +241,6 @@ app.get("/parse/:screen", (req, res) => {
   }
 });
 
-app.listen(4000, () => {
-  console.log("🚀 AST Parser server running on http://127.0.0.1:4000");
+app.listen(4001, "0.0.0.0", () => {
+  console.log("🚀 AST Parser server on http://0.0.0.0:4001");
 });
