@@ -13,14 +13,15 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// const BASE_PATH = "C:/workspace/KUM/frontend/kiwooming/src";
-
 import { fileURLToPath } from "url";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const __dirnameLocal = path.resolve(); // 로컬 테스트용
-const BASE_PATH = "C:/workspace/KUM/frontend/kiwooming/src";
+const FRONTEND_PATH = "/app/frontend_src";
+// const BASE_PATH = "C:/workspace/KUM/frontend/kiwooming/src";
+
+const BASE_PATH = FRONTEND_PATH;
 
 
 function findFileCaseInsensitive(dir, targetFile) {
@@ -192,16 +193,11 @@ function parseComponent(filePath, depth = 0, stringLiterals = {}) {
 
 app.get("/parse/:screen", (req, res) => {
   try {
-    // 1️⃣ 화면 이름 받아오기
     let screen = req.params.screen;
-
-    // 2️⃣ 대소문자 무시하고 실제 파일 찾아오기
     const pagePath = findFileCaseInsensitive(path.join(BASE_PATH, "pages"), screen + ".tsx");
     if (!pagePath) {
         return res.status(404).json({ error: "❌ 파일을 찾을 수 없습니다", screen });
     }
-
-    // 3️⃣ 기존 readCode 호출
     const code = readCode(pagePath);
 
     if (!code) {
@@ -241,6 +237,9 @@ app.get("/parse/:screen", (req, res) => {
   }
 });
 
-app.listen(4001, "0.0.0.0", () => {
-  console.log("🚀 AST Parser server on http://0.0.0.0:4001");
+const PORT = process.env.PARSER_PORT || 4001;
+
+
+app.listen(PORT, "0.0.0.0", () => {
+  console.log(`🚀 AST Parser server on http://0.0.0.0:${PORT}`);
 });
